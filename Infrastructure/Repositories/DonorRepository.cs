@@ -56,6 +56,35 @@ namespace Infrastructure.Repositories
       return dh.ToList();
     }
 
+    public async Task<PagedResult<DonationHistoryListModel>> GetDonationHistory(int Id, int page, int pageSize)
+    {
+      var cs = _cfg.GetConnectionString("Default");
+      using var conn = new SqlConnection(cs);
+
+      const string countSql = "SELECT COUNT(*) FROM dbo.Donation WHERE DonorID = @Id;";
+      var totalCount = await conn.ExecuteScalarAsync<int>(countSql, new { Id });
+
+      pageSize = PaginationDefaults.NormalizePageSize(pageSize);
+      page = PaginationDefaults.ClampPage(page, pageSize, totalCount);
+
+      const string dataSql = @"
+        SELECT DonationDate, [Location], CollectedVolume, ht.FullName AS StaffName , d.StorageInfo
+        FROM dbo.Donation d 
+        JOIN HospitalStaff ht ON ht.StaffID = d.StaffID 
+        WHERE DonorId = @Id 
+        ORDER BY DonationDate Desc, d.DonationID Desc
+        OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;";
+
+      var dh = await conn.QueryAsync<DonationHistoryListModel>(dataSql, new
+      {
+        Id,
+        Offset = PaginationDefaults.Offset(page, pageSize),
+        PageSize = pageSize
+      });
+
+      return PaginationDefaults.Create(dh.ToList(), page, pageSize, totalCount);
+    }
+
     public async Task UpdateMedicalHistory(MedicalHistoryListModel model)
     {
       var cs = _cfg.GetConnectionString("Default");
@@ -88,6 +117,34 @@ namespace Infrastructure.Repositories
         WHERE DonorID = @donorId
         ORDER BY DateTime Desc", new { donorId });
       return appointments.ToList();
+    }
+
+    public async Task<PagedResult<AppointmentListModel>> GetAppointmentsForDonor(int donorId, int page, int pageSize)
+    {
+      var cs = _cfg.GetConnectionString("Default");
+      using var conn = new SqlConnection(cs);
+
+      const string countSql = "SELECT COUNT(*) FROM dbo.Appointment WHERE DonorID = @donorId;";
+      var totalCount = await conn.ExecuteScalarAsync<int>(countSql, new { donorId });
+
+      pageSize = PaginationDefaults.NormalizePageSize(pageSize);
+      page = PaginationDefaults.ClampPage(page, pageSize, totalCount);
+
+      const string dataSql = @"
+        SELECT AppointmentID, DateTime, Location, Status
+        FROM dbo.Appointment
+        WHERE DonorID = @donorId
+        ORDER BY DateTime Desc, AppointmentID Desc
+        OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;";
+
+      var appointments = await conn.QueryAsync<AppointmentListModel>(dataSql, new
+      {
+        donorId,
+        Offset = PaginationDefaults.Offset(page, pageSize),
+        PageSize = pageSize
+      });
+
+      return PaginationDefaults.Create(appointments.ToList(), page, pageSize, totalCount);
     }
 
     public async Task<AppointmentListModel> GetAppointmentsById(int Id)

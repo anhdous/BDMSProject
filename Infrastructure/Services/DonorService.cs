@@ -16,10 +16,28 @@ public class DonorService : IDonorService
     _donorRepository = donorRepository;
     _cfg = cfg;
   }
-  public async Task<List<DonorModel>> GetAllDonors(string search, string bloodType)
+  public async Task<PagedResult<DonorModel>> GetDonors(string? search, string? bloodType, int page, int pageSize)
   {
     var cs = _cfg.GetConnectionString("Default");
     using var conn = new SqlConnection(cs);
+
+    var filters = new
+    {
+      Search = string.IsNullOrEmpty(search) ? null : search,
+      BloodType = string.IsNullOrEmpty(bloodType) ? null : bloodType
+    };
+
+    const string countSql = @"
+        SELECT COUNT(DISTINCT d.DonorID)
+        FROM dbo.Donor d
+        LEFT JOIN dbo.Donation do ON d.DonorID = do.DonorID
+        WHERE (@Search IS NULL OR d.FullName LIKE '%' + @Search + '%')
+          AND (@BloodType IS NULL OR (LTRIM(RTRIM(d.BloodType))+ d.RhFactor) = @BloodType);";
+
+    var totalCount = await conn.ExecuteScalarAsync<int>(countSql, filters);
+
+    pageSize = PaginationDefaults.NormalizePageSize(pageSize);
+    page = PaginationDefaults.ClampPage(page, pageSize, totalCount);
 
     var sql = @"
         SELECT 
@@ -37,15 +55,19 @@ public class DonorService : IDonorService
         GROUP BY 
             d.DonorID, d.FullName, d.BloodType, d.RhFactor,
             d.Phone, d.Email
-        ORDER BY d.FullName;
+        ORDER BY d.FullName, d.DonorID
+        OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
     ";
 
     var donors = await conn.QueryAsync<DonorModel>(sql, new
     {
-      Search = string.IsNullOrEmpty(search) ? null : search,
-      BloodType = string.IsNullOrEmpty(bloodType) ? null : bloodType
+      filters.Search,
+      filters.BloodType,
+      Offset = PaginationDefaults.Offset(page, pageSize),
+      PageSize = pageSize
     });
-    return donors.ToList();
+
+    return PaginationDefaults.Create(donors.ToList(), page, pageSize, totalCount);
   }
 
   public async Task<DonorModel> GetDonorById(int id)
@@ -72,6 +94,10 @@ public class DonorService : IDonorService
     var historylist = await _donorRepository.GetDonationHistory(Id);
     return historylist;
   }
+  public async Task<PagedResult<DonationHistoryListModel>> GetDonationHistory(int Id, int page, int pageSize)
+  {
+    return await _donorRepository.GetDonationHistory(Id, page, pageSize);
+  }
   public async Task UpdateMedicalHistory(MedicalHistoryListModel model)
   {
     await _donorRepository.UpdateMedicalHistory(model);
@@ -80,6 +106,10 @@ public class DonorService : IDonorService
   {
     var appointments = await _donorRepository.GetAppointmentsForDonor(donorId);
     return appointments;
+  }
+  public async Task<PagedResult<AppointmentListModel>> GetAppointmentsForDonor(int donorId, int page, int pageSize)
+  {
+    return await _donorRepository.GetAppointmentsForDonor(donorId, page, pageSize);
   }
 
   public async Task<AppointmentListModel> GetAppointmentsById(int Id)

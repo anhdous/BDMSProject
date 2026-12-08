@@ -3,87 +3,125 @@ using ApplicationCore.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Configuration;
-using Dapper;
-using Microsoft.Data.SqlClient;
-using System.Data;
+using ApplicationCore.Utilities;
 namespace BDMSApp.Controllers;
 
 
 public class BloodUnitController : Controller
 {
-  private readonly IConfiguration _cfg;
   private readonly IBloodUnitService _bloodUnitService;
 
-  public BloodUnitController(IConfiguration config, IBloodUnitService bloodUnitService)
+  public BloodUnitController(IBloodUnitService bloodUnitService)
   {
-    _cfg = config;
     _bloodUnitService = bloodUnitService;
 
   }
   [HttpGet]
   [Authorize(Roles = "Hospital Staff, Admin")]
-  public IActionResult Inventory()
+  public async Task<IActionResult> Inventory(
+      BloodInventoryFilterModel model,
+      int page = 1,
+      int pageSize = PaginationDefaults.DefaultPageSize,
+      bool searched = false)
   {
-    var model = new BloodInventoryFilterModel();
+    if (!searched)
+    {
+      return View(new BloodInventoryFilterModel());
+    }
+
+    model.Results = await _bloodUnitService.GetInventory(
+        model.ComponentType,
+        model.BloodType,
+        model.RhFactor,
+        model.Status,
+        page,
+        pageSize);
+    model.HasSearched = true;
     return View(model);
   }
 
   [HttpPost]
   [Authorize(Roles = "Hospital Staff, Admin")]
-  public async Task<IActionResult> Inventory(BloodInventoryFilterModel model)
+  public IActionResult Inventory(
+      BloodInventoryFilterModel model,
+      int page = 1,
+      int pageSize = PaginationDefaults.DefaultPageSize)
   {
-    var cs = _cfg.GetConnectionString("Default");
-    using var conn = new SqlConnection(cs);
-    var results = await conn.QueryAsync<BloodInventoryRecord>(
-        "sp_CheckBloodProductAvailability",
-        new
-        {
-          ComponentType = model.ComponentType,
-          BloodType = model.BloodType,
-          RhFactor = model.RhFactor,
-          Status = model.Status
-        },
-        commandType: CommandType.StoredProcedure
-    );
-
-    model.Results = results.ToList();
-    model.HasSearched = true;
-    return View(model);
+      return RedirectToAction(nameof(Inventory), new
+      {
+          model.ComponentType,
+          model.BloodType,
+          model.RhFactor,
+          model.Status,
+          searched = true,
+          page,
+          pageSize
+      });
   }
 
   [HttpGet]
   [Authorize(Roles = "Admin")]
-  public IActionResult UsageReport()
+  public async Task<IActionResult> UsageReport( UsageReportFilterModel model, int page = 1,
+      int pageSize = PaginationDefaults.DefaultPageSize, bool searched = false)
   {
-    var model = new UsageReportFilterModel();
-    model.StartDate = DateTime.Today.AddYears(-1);
-    model.EndDate = DateTime.Today;
-    return View(model);
+      if (!searched)
+      {
+          model.StartDate ??= DateTimeHelper.GetCentralTime().AddYears(-1);
+          model.EndDate ??= DateTimeHelper.GetCentralTime();
+          ModelState.Clear();
+          return View(model);
+      }
+
+      if (!ModelState.IsValid)
+      {
+          model.HasSearched = true;
+          return View(model);
+      }
+
+      if (model.StartDate > model.EndDate)
+      {
+          ModelState.AddModelError( nameof(model.StartDate), "Start Date cannot be later than End Date.");
+          model.HasSearched = true;
+          return View(model);
+      }
+
+      if (model.EndDate.Value.Date > DateTimeHelper.GetCentralTime())
+      {
+          ModelState.AddModelError(nameof(model.EndDate), "End Date cannot be in the future.");
+          model.HasSearched = true;
+          return View(model);
+      }
+
+      model.Results = await _bloodUnitService.GetUsageReport(
+          model.StartDate.Value,
+          model.EndDate.Value,
+          model.ComponentType,
+          model.BloodType,
+          model.RhFactor,
+          page,
+          pageSize);
+
+      model.HasSearched = true;
+
+      return View(model);
   }
 
   [HttpPost]
   [Authorize(Roles = "Admin")]
-  public async Task<IActionResult> UsageReport(UsageReportFilterModel model)
+  public IActionResult UsageReport(UsageReportFilterModel model, int page = 1,
+      int pageSize = PaginationDefaults.DefaultPageSize)
   {
-    var cs = _cfg.GetConnectionString("Default");
-    using var conn = new SqlConnection(cs);
-    var results = await conn.QueryAsync<UsageReportDetailModel>(
-        "sp_BloodUsageTrend",
-        new
-        {
-          StartDate = model.StartDate,
-          EndDate = model.EndDate,
-          ComponentType = model.ComponentType,
-          BloodType = model.BloodType,
-          RhFactor = model.RhFactor,
-        },
-        commandType: CommandType.StoredProcedure
-    );
-
-    model.Results = results.ToList();
-    model.HasSearched = true;
-    return View(model);
+      return RedirectToAction(nameof(UsageReport), new
+      {
+          model.StartDate,
+          model.EndDate,
+          model.ComponentType,
+          model.BloodType,
+          model.RhFactor,
+          searched = true,
+          page,
+          pageSize
+      });
   }
 
   [Authorize(Roles = "Hospital Staff")]
@@ -119,7 +157,7 @@ public class BloodUnitController : Controller
 
     // 3. Set system-generated fields
     model.HospitalID = hospitalId;
-    model.RequestDate = DateTime.Now;
+    model.RequestDate = DateTimeHelper.GetCentralTime();
     model.Status = "Pending";
 
     try
@@ -139,20 +177,20 @@ public class BloodUnitController : Controller
   }
   [HttpGet]
   [Authorize(Roles = "Hospital Staff")]
-  public async Task<IActionResult> MyRequests()
+  public async Task<IActionResult> MyRequests(int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
   {
     var hospitalId = int.Parse(User.FindFirst("HospitalID").Value);
 
-    var data = await _bloodUnitService.GetRequestsByHospital(hospitalId);
+    var data = await _bloodUnitService.GetRequestsByHospital(hospitalId, page, pageSize);
 
     return View(data);
   }
 
   [HttpGet]
   [Authorize(Roles = "Admin")]
-  public async Task<IActionResult> ViewRequests()
+  public async Task<IActionResult> ViewRequests(int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
   {
-    var requests = await _bloodUnitService.GetPendingRequests();
+    var requests = await _bloodUnitService.GetPendingRequests(page, pageSize);
     return View(requests);
   }
 
@@ -186,22 +224,35 @@ public class BloodUnitController : Controller
 
   [HttpPost]
   [Authorize(Roles = "Admin")]
-  public async Task<IActionResult> Distribute(DistributeViewModel model, List<int> selectedUnits)
+  [ValidateAntiForgeryToken]
+  public async Task<IActionResult> Distribute(
+      DistributeViewModel model,
+      List<int>? selectedUnits,
+      CancellationToken cancellationToken)
   {
-    var request = await _bloodUnitService.GetRequestById(model.Request.RequestID);
-
-    var assignedCount = await _bloodUnitService.CountAssignedUnits(model.Request.RequestID);
-    var remaining = request?.Quantity - assignedCount;
-
-    if (selectedUnits.Count > remaining)
+    if (model?.Request is null || model.Request.RequestID <= 0)
     {
-      ModelState.AddModelError("", "You selected more units than required.");
-      return RedirectToAction("Distribute", new { id = model.Request.RequestID });
+      TempData["Error"] = "Invalid distribution request.";
+      return RedirectToAction("ViewRequests");
     }
 
-    await _bloodUnitService.AssignUnitsToRequest(model.Request.RequestID, selectedUnits);
+    var requestId = model.Request.RequestID;
 
-    TempData["Success"] = "Units distributed successfully.";
+    var result = await _bloodUnitService.AssignUnitsToRequest(
+        requestId,
+        selectedUnits ?? new List<int>(),
+        cancellationToken);
+
+    if (!result.Succeeded)
+    {
+      TempData["Error"] = result.Error ?? "Distribution failed. Please try again.";
+      // PRG: TempData survives the redirect; ModelState would not.
+      return RedirectToAction("Distribute", new { id = requestId });
+    }
+
+    TempData["Success"] =
+        $"{result.UnitsAssigned} unit(s) distributed. Request status: {result.RequestStatus}.";
+
     return RedirectToAction("ViewRequests");
   }
 

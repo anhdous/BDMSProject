@@ -14,28 +14,42 @@
 
 <h5>Donation History</h5>
 
-<table class="table table-bordered table-striped">
-  <thead class="table-dark">
-    <tr>
-      <th>Date</th>
-      <th>Location</th>
-      <th>Volume</th>
-      <th>Storage</th>
-      <th>Staff Name</th>
-    </tr>
-  </thead>
-  <tbody>
-    @foreach (var d in Model.Donations)
-    {
-      <tr>
-        <td>@d.DonationDate.ToString("MM/dd/yyyy")</td>
-        <td>@d.Location</td>
-        <td>@d.CollectedVolume cc</td>
-        <td>@d.StorageInfo</td>
-        <td>@d.StaffName</td>
-      </tr>
-    }
-  </tbody>
-</table>
+@if (Model.Donations.Items.Any())
+{
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped">
+      <thead class="table-dark">
+        <tr>
+          <th>Date</th>
+          <th>Location</th>
+          <th>Volume</th>
+          <th>Storage</th>
+          <th>Staff Name</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var d in Model.Donations.Items)
+        {
+          <tr>
+            <td>@d.DonationDate.ToString("MM/dd/yyyy")</td>
+            <td>@d.Location</td>
+            <td>@d.CollectedVolume cc</td>
+            <td>@d.StorageInfo</td>
+            <td>@d.StaffName</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Shared Pagination -->
+  <partial name="_Pagination" model="Model.Donations" />
+}
+else
+{
+  <div class="alert alert-info">
+    No donation records found.
+  </div>
+}
 
 <a asp-action="DonorRecords" class="btn btn-secondary">Back</a>

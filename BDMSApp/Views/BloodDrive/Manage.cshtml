@@ -1,66 +1,91 @@
+
+@model ApplicationCore.Models.PagedResult<ApplicationCore.Models.BloodDriveModel>
+@using ApplicationCore.Utilities
+
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h3>Manage Blood Drives</h3>
-  <a asp-action="Create" class="btn btn-primary">Add New Blood Drive</a>
+    <h3>Manage Blood Drives</h3>
+    <a asp-action="Create" class="btn btn-primary">Add New Blood Drive</a>
 </div>
 
 @if (TempData["Success"] != null)
 {
-  <div class="alert alert-success">
-    @TempData["Success"]
-  </div>
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
 }
-<table class="table table-striped table-bordered">
-  <thead class="table-dark">
-    <tr>
-      <th>Title</th>
-      <th>Location</th>
-      <th>Start Date</th>
-      <th>End Date</th>
-      <th>Organizer</th>
-      <th style="width:150px;">Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    @foreach (var d in Model)
-    {
-      var isPast = d.EndDate < DateTime.Today;
 
-      <tr>
-        <td>@d.Title</td>
-        <td>@d.Location</td>
-        <td>@d.StartDate.ToString("MM/dd/yyyy")</td>
-        <td>@d.EndDate.ToString("MM/dd/yyyy")</td>
-        <td>@d.Organizer</td>
+@if (Model.Items.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>Title</th>
+                    <th>Location</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Organizer</th>
+                    <th style="width:150px;">Actions</th>
+                </tr>
+            </thead>
 
-        <td>
-          @if (!isPast)
-          {
-            <!-- Edit button-->
-            <a asp-action="Edit" asp-route-id="@d.BDID" class="btn btn-sm btn-warning">Edit</a>
+            <tbody>
+                @foreach (var d in Model.Items)
+                {
+                    var isPast = d.EndDate.HasValue && d.EndDate.Value.Date < DateTimeHelper.GetCentralTime();
 
-            <!-- Delete button-->
-            <form asp-action="Delete" asp-route-id="@d.BDID" method="post" style="display:inline;">
-              <button type="submit" class="btn btn-sm btn-danger"
-                      onclick="return confirm('Are you sure you want to delete this blood drive? This action cannot be undone.');">
-                Delete
-              </button>
-            </form>
-          }
-          else
-          {
-            <!-- Disabled buttons -->
-            <button class="btn btn-sm disabled-btn" disabled>Edit</button>
-            <button class="btn btn-sm disabled-btn" disabled>Delete</button>
-          }
-        </td>
-      </tr>
-    }
-  </tbody>
-</table>
+                    <tr>
+                        <td>@d.Title</td>
+                        <td>@d.Location</td>
+                        <td>@d.StartDate?.ToString("MM/dd/yyyy")</td>
+                        <td>@d.EndDate?.ToString("MM/dd/yyyy")</td>
+                        <td>@d.Organizer</td>
+
+                        <td>
+                            @if (!isPast)
+                            {
+                                <a asp-action="Edit"
+                                   asp-route-id="@d.BDID"
+                                   class="btn btn-sm btn-warning">
+                                    Edit
+                                </a>
+
+                                <form asp-action="Delete"
+                                      asp-route-id="@d.BDID"
+                                      method="post"
+                                      style="display:inline;">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Are you sure you want to delete this blood drive? This action cannot be undone.');">
+                                        Delete
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm disabled-btn" disabled>Edit</button>
+                                <button class="btn btn-sm disabled-btn" disabled>Delete</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <partial name="_Pagination" model="Model" />
+}
+else
+{
+    <div class="alert alert-info">
+        No blood drives found.
+    </div>
+}
 
 <script>
-  setTimeout(() => {
-    const alertMessage = document.querySelector('.alert');
-    if (alertMessage) alertMessage.remove();
-  }, 3000);
+    setTimeout(() => {
+        const alertMessage = document.querySelector('.alert-success');
+        if (alertMessage) alertMessage.remove();
+    }, 3000);
 </script>

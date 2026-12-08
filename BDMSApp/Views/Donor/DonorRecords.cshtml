@@ -1,4 +1,4 @@
-@model List<ApplicationCore.Models.DonorModel>
+@model ApplicationCore.Models.PagedResult<ApplicationCore.Models.DonorModel>
 @{
     ViewData["Title"] = "Donor List";
 }
@@ -29,31 +29,45 @@
     </div>
 </form>
 
-<table class="table table-bordered table-striped">
-    <thead class="table-dark">
-        <tr>
-            <th>Name</th>
-            <th>Blood Type</th>
-            <th>Contact Number</th>
-            <th>Last Donation</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var d in Model)
-        {
-            <tr>
-                <td>@d.FullName</td>
-                <td>@d.BloodType</td>
-                <td>@d.Phone</td>
-                <td>
-                    @(d.LastDonationDate?.ToString("MM/dd/yyyy") ?? "N/A")
-                </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@d.DonorID"
-                       class="btn btn-sm btn-info">View</a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+@if (Model.Items.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>Name</th>
+                    <th>Blood Type</th>
+                    <th>Contact Number</th>
+                    <th>Last Donation</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.Items)
+                {
+                    <tr>
+                        <td>@d.FullName</td>
+                        <td>@d.BloodType</td>
+                        <td>@d.Phone</td>
+                        <td>
+                            @(d.LastDonationDate?.ToString("MM/dd/yyyy") ?? "N/A")
+                        </td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@d.DonorID"
+                               class="btn btn-sm btn-info">View</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Shared Pagination -->
+    <partial name="_Pagination" model="Model" />
+}
+else
+{
+    <div class="alert alert-info">
+        No donors found.
+    </div>
+}

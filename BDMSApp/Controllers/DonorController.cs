@@ -18,18 +18,18 @@ public class DonorController : Controller
     }
 
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DonorRecords(string search, string bloodType)
+    public async Task<IActionResult> DonorRecords(string search, string bloodType, int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
     {
-        var donors = await _donorService.GetAllDonors(search, bloodType);
+        var donors = await _donorService.GetDonors(search, bloodType, page, pageSize);
         ViewBag.Search = search;
         ViewBag.BloodType = bloodType;
         return View(donors);
     }
      [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
     {
         var donor = await _donorService.GetDonorById(id);
-        var donations = await _donorService.GetDonationHistory(id);
+        var donations = await _donorService.GetDonationHistory(id, page, pageSize);
 
         var vm = new DonorDetailsVM
         {
@@ -41,14 +41,14 @@ public class DonorController : Controller
     }
 
     [Authorize(Roles = "Donor")]
-    public async Task<IActionResult> DonationHistory()
+    public async Task<IActionResult> DonationHistory(int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
     {
         var donorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(donorId) || !int.TryParse(donorId, out var donorIdInt))
         {
             return Unauthorized();
         }
-        var historylist = await _donorService.GetDonationHistory(int.Parse(donorId));
+        var historylist = await _donorService.GetDonationHistory(int.Parse(donorId), page, pageSize);
         return View(historylist);
     }
 
@@ -134,7 +134,7 @@ public class DonorController : Controller
 
     [HttpGet]
     [Authorize(Roles = "Donor")]
-    public async Task<IActionResult> ViewAppointments()
+    public async Task<IActionResult> ViewAppointments(int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
     {
         var donorIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(donorIdClaim) || !int.TryParse(donorIdClaim, out var donorIdInt))
@@ -142,8 +142,8 @@ public class DonorController : Controller
             return Unauthorized();
         }
 
-        var appointments = await _donorService.GetAppointmentsForDonor(donorIdInt);
-        return View(appointments); // e.g. List<AppointmentListModel>
+        var appointments = await _donorService.GetAppointmentsForDonor(donorIdInt, page, pageSize);
+        return View(appointments); // PagedResult<AppointmentListModel>
     }
     [HttpGet]
     [Authorize(Roles = "Donor")]

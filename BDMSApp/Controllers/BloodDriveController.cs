@@ -1,5 +1,6 @@
 ﻿using ApplicationCore.Interfaces.Services;
 using ApplicationCore.Models;
+using ApplicationCore.Utilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
@@ -16,9 +17,9 @@ public class BloodDriveController : Controller
     
     [HttpGet]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Manage()
+    public async Task<IActionResult> Manage(int page = 1, int pageSize = PaginationDefaults.DefaultPageSize)
     {
-        var drives = await _bloodDriveService.GetAllBloodDrives();
+        var drives = await _bloodDriveService.GetAllBloodDrives(page, pageSize);
         return View(drives);
     }
 
@@ -33,7 +34,7 @@ public class BloodDriveController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(BloodDriveModel model)
     {
-        if (model.StartDate < DateTime.Now.Date)
+        if (model.StartDate < DateTimeHelper.GetCentralTime())
         {
             ModelState.AddModelError("StartDate", "Start date must be today or a future date.");
         }
