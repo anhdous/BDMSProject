@@ -89,11 +89,11 @@ public class DonorService : IDonorService
     var res = await _donorRepository.AddAppointment(m);
     return res;
   }
-  public async Task<List<DonationHistoryListModel>> GetDonationHistory(int Id)
-  {
-    var historylist = await _donorRepository.GetDonationHistory(Id);
-    return historylist;
-  }
+  // public async Task<List<DonationHistoryListModel>> GetDonationHistory(int Id)
+  // {
+  //   var historylist = await _donorRepository.GetDonationHistory(Id);
+  //   return historylist;
+  // }
   public async Task<PagedResult<DonationHistoryListModel>> GetDonationHistory(int Id, int page, int pageSize)
   {
     return await _donorRepository.GetDonationHistory(Id, page, pageSize);
@@ -102,11 +102,11 @@ public class DonorService : IDonorService
   {
     await _donorRepository.UpdateMedicalHistory(model);
   }
-  public async Task<List<AppointmentListModel>> GetAppointmentsForDonor(int donorId)
-  {
-    var appointments = await _donorRepository.GetAppointmentsForDonor(donorId);
-    return appointments;
-  }
+  // public async Task<List<AppointmentListModel>> GetAppointmentsForDonor(int donorId)
+  // {
+  //   var appointments = await _donorRepository.GetAppointmentsForDonor(donorId);
+  //   return appointments;
+  // }
   public async Task<PagedResult<AppointmentListModel>> GetAppointmentsForDonor(int donorId, int page, int pageSize)
   {
     return await _donorRepository.GetAppointmentsForDonor(donorId, page, pageSize);
