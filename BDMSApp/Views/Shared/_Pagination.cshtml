@@ -1,0 +1,123 @@
+@model ApplicationCore.Models.IPagedResult
+@{
+    var requestQuery = Context.Request.Query;
+    var requestPath = Context.Request.Path;
+
+    string BuildUrl(int page, int? pageSize = null)
+    {
+        var parts = new List<string>();
+        foreach (var item in requestQuery)
+        {
+            if (string.Equals(item.Key, "page", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(item.Key, "pageSize", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (var value in item.Value)
+            {
+                if (string.IsNullOrEmpty(value))
+                {
+                    continue;
+                }
+
+                parts.Add($"{Uri.EscapeDataString(item.Key)}={Uri.EscapeDataString(value)}");
+            }
+        }
+
+        parts.Add($"page={page}");
+        parts.Add($"pageSize={pageSize ?? Model.PageSize}");
+        return $"{requestPath}?{string.Join("&", parts)}";
+    }
+
+    var totalPages = Math.Max(Model.TotalPages, 1);
+    var currentPage = Math.Min(Math.Max(Model.Page, 1), totalPages);
+    var startPage = Math.Max(1, currentPage - 2);
+    var endPage = Math.Min(totalPages, startPage + 4);
+    startPage = Math.Max(1, endPage - 4);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <div class="text-muted small">
+        @if (Model.TotalCount == 0)
+        {
+            <span>No records found.</span>
+        }
+        else
+        {
+            <span>Showing @Model.FirstItemNumber&ndash;@Model.LastItemNumber of @Model.TotalCount records</span>
+            <span class="mx-2">|</span>
+            <span>Page @currentPage of @totalPages</span>
+        }
+    </div>
+
+    <div class="d-flex align-items-center gap-1">
+        <label class="form-label mb-0 small text-muted" for="pageSizeSelect">Rows per page</label>
+        <select id="pageSizeSelect" class="form-select form-select-sm" style="width:auto"
+                onchange="if (this.value) { window.location.href = this.value; }">
+            @foreach (var size in ApplicationCore.Models.PaginationDefaults.AllowedPageSizes)
+            {
+                <option value="@BuildUrl(1, size)" selected="@(size == Model.PageSize ? "selected" : null)">@size</option>
+            }
+        </select>
+    </div>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.HasPrevious ? string.Empty : "disabled")">
+                @if (Model.HasPrevious)
+                {
+                    <a class="page-link" href="@BuildUrl(currentPage - 1)">Previous</a>
+                }
+                else
+                {
+                    <span class="page-link">Previous</span>
+                }
+            </li>
+
+            @if (startPage > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@BuildUrl(1)">1</a>
+                </li>
+                @if (startPage > 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+            }
+
+            @for (var pageNumber = startPage; pageNumber <= endPage; pageNumber++)
+            {
+                <li class="page-item @(pageNumber == currentPage ? "active" : string.Empty)">
+                    <a class="page-link" href="@BuildUrl(pageNumber)"
+                       aria-current="@(pageNumber == currentPage ? "page" : null)">@pageNumber</a>
+                </li>
+            }
+
+            @if (endPage < totalPages)
+            {
+                @if (endPage < totalPages - 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+                <li class="page-item">
+                    <a class="page-link" href="@BuildUrl(totalPages)">@totalPages</a>
+                </li>
+            }
+
+            <li class="page-item @(Model.HasNext ? string.Empty : "disabled")">
+                @if (Model.HasNext)
+                {
+                    <a class="page-link" href="@BuildUrl(currentPage + 1)">Next</a>
+                }
+                else
+                {
+                    <span class="page-link">Next</span>
+                }
+            </li>
+        </ul>
+    </nav>
+}

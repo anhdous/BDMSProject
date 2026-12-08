@@ -16,14 +16,19 @@ public class BloodDriveService : IBloodDriveService
     _bloodDriveRepository = bloodDriveRepository;
     _cfg = cfg;
   }
-  public async Task<List<BloodDriveModel>> GetAllBloodDrives()
+  public async Task<PagedResult<BloodDriveModel>> GetAllBloodDrives(int page, int pageSize)
   {
-    var bds = await _bloodDriveRepository.GetAllBloodDrives();
+    var bds = await _bloodDriveRepository.GetAllBloodDrives(page, pageSize);
     return bds;
   }
   public async Task<List<BloodDriveModel>> GetOpenBloodDrives()
   {
     var bds = await _bloodDriveRepository.GetOpenBloodDrives();
+    return bds;
+  }
+  public async Task<PagedResult<BloodDriveModel>> GetOpenBloodDrives(int page, int pageSize)
+  {
+    var bds = await _bloodDriveRepository.GetOpenBloodDrives(page, pageSize);
     return bds;
   }
   public async Task<int> AddBloodDrive(BloodDriveModel m)

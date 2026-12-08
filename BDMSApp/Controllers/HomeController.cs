@@ -18,9 +18,9 @@ public class HomeController : Controller
 
     private readonly IBloodDriveService _bloodDriveService;
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1, int pageSize = ApplicationCore.Models.PaginationDefaults.DefaultPageSize)
     {
-        var bds = await _bloodDriveService.GetOpenBloodDrives();
+        var bds = await _bloodDriveService.GetOpenBloodDrives(page, pageSize);
         return View(bds);
     }
 

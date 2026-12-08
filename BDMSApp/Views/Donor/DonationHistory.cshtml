@@ -1,28 +1,41 @@
-@model List<ApplicationCore.Models.DonationHistoryListModel>
+@model ApplicationCore.Models.PagedResult<ApplicationCore.Models.DonationHistoryListModel>
 
 <div class="mb-3">
   <h3>Donation Records</h3>
 </div>
 
-<table class="table table-bordered table-striped">
-<thead class="table-dark">
-  <tr>
-      <th>Donation Date</th>
-      <th>Location</th>
-      <th>Collected Volume</th>
-      <th>Staff Name</th>
-
-  </tr>
-  </thead>
-  <tbody>
-    @foreach (var m in Model)
-    {
+@if (Model.Items.Any())
+{
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped">
+      <thead class="table-dark">
         <tr>
-        <td>@m.DonationDate.ToString("MM/dd/yyyy")</td>
-        <td>@m.Location</td>
-        <td>@m.CollectedVolume cc</td>
-        <td>@m.StaffName</td>
+          <th>Donation Date</th>
+          <th>Location</th>
+          <th>Collected Volume</th>
+          <th>Staff Name</th>
         </tr>
-    }
-  </tbody>
-</table>
+      </thead>
+      <tbody>
+        @foreach (var m in Model.Items)
+        {
+          <tr>
+            <td>@m.DonationDate.ToString("MM/dd/yyyy")</td>
+            <td>@m.Location</td>
+            <td>@m.CollectedVolume cc</td>
+            <td>@m.StaffName</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Shared Pagination -->
+  <partial name="_Pagination" model="Model" />
+}
+else
+{
+  <div class="alert alert-info">
+    No donation records found.
+  </div>
+}
