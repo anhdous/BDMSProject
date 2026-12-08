@@ -43,18 +43,18 @@ namespace Infrastructure.Repositories
       return await conn.ExecuteScalarAsync<int>(sql, parameters);
     }
 
-    public async Task<List<DonationHistoryListModel>> GetDonationHistory(int Id)
-    {
-      var cs = _cfg.GetConnectionString("Default");
-      using var conn = new SqlConnection(cs);
-      var dh = await conn.QueryAsync<DonationHistoryListModel>(
-          @"SELECT DonationDate, [Location], CollectedVolume, ht.FullName AS StaffName , d.StorageInfo
-        FROM dbo.Donation d 
-        JOIN HospitalStaff ht ON ht.StaffID = d.StaffID 
-        WHERE DonorId = @Id 
-        ORDER BY DonationDate Desc", new { Id });
-      return dh.ToList();
-    }
+    // public async Task<List<DonationHistoryListModel>> GetDonationHistory(int Id)
+    // {
+    //   var cs = _cfg.GetConnectionString("Default");
+    //   using var conn = new SqlConnection(cs);
+    //   var dh = await conn.QueryAsync<DonationHistoryListModel>(
+    //       @"SELECT DonationDate, [Location], CollectedVolume, ht.FullName AS StaffName , d.StorageInfo
+    //     FROM dbo.Donation d 
+    //     JOIN HospitalStaff ht ON ht.StaffID = d.StaffID 
+    //     WHERE DonorId = @Id 
+    //     ORDER BY DonationDate Desc", new { Id });
+    //   return dh.ToList();
+    // }
 
     public async Task<PagedResult<DonationHistoryListModel>> GetDonationHistory(int Id, int page, int pageSize)
     {
@@ -107,17 +107,17 @@ namespace Infrastructure.Repositories
       await conn.ExecuteAsync(sql, parameters);
     }
 
-    public async Task<List<AppointmentListModel>> GetAppointmentsForDonor(int donorId)
-    {
-      var cs = _cfg.GetConnectionString("Default");
-      using var conn = new SqlConnection(cs);
-      var appointments = await conn.QueryAsync<AppointmentListModel>(
-          @"SELECT AppointmentID, DateTime, Location, Status
-        FROM dbo.Appointment
-        WHERE DonorID = @donorId
-        ORDER BY DateTime Desc", new { donorId });
-      return appointments.ToList();
-    }
+    // public async Task<List<AppointmentListModel>> GetAppointmentsForDonor(int donorId)
+    // {
+    //   var cs = _cfg.GetConnectionString("Default");
+    //   using var conn = new SqlConnection(cs);
+    //   var appointments = await conn.QueryAsync<AppointmentListModel>(
+    //       @"SELECT AppointmentID, DateTime, Location, Status
+    //     FROM dbo.Appointment
+    //     WHERE DonorID = @donorId
+    //     ORDER BY DateTime Desc", new { donorId });
+    //   return appointments.ToList();
+    // }
 
     public async Task<PagedResult<AppointmentListModel>> GetAppointmentsForDonor(int donorId, int page, int pageSize)
     {
